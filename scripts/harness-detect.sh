@@ -14,6 +14,7 @@
 # Detection order, first match wins:
 #   1. the --harness flag
 #   2. $PSTACK_HARNESS
+#   2b. the harness's own decisive environment markers (MiniMax Code)
 #   3. the nearest ancestor process that looks like an agent
 #   4. the agent's own process markers in the environment
 #      (a marker inherited from a parent harness is only trusted when no
@@ -67,12 +68,24 @@ fi
 # print a path that does not exist. Warn and keep detecting instead.
 if [ -n "$HARNESS" ]; then
   case "$HARNESS" in
-    claude-code | codex | pi | omp | peri | opencode | gemini-cli | crush | cursor | generic) ;;
+    claude-code | codex | pi | omp | peri | opencode | gemini-cli | crush | cursor | minimax-code | generic) ;;
     *)
       echo "harness-detect.sh: unknown harness '$HARNESS'; detecting instead" >&2
       HARNESS=""
       ;;
   esac
+fi
+
+# --- 2b. MiniMax Code's own markers ---------------------------------------
+#
+# MiniMax Code runs a Claude Code compatible runtime, so a session can carry
+# CLAUDECODE-style markers that would name Claude Code. MiniMax Code's own
+# markers are decisive, so read them before the process walk.
+
+if [ -z "$HARNESS" ]; then
+  if [ "${MCODE_APP_SCHEME:-}" = "minimax-cn" ] || [ "${__CFBundleIdentifier:-}" = "com.minimax.agent.cn" ]; then
+    HARNESS="minimax-code"
+  fi
 fi
 
 # --- 3. the nearest ancestor that looks like an agent ----------------------
@@ -93,6 +106,7 @@ if [ -z "$HARNESS" ] && command -v ps >/dev/null 2>&1; then
     comm_base=""
     [ -n "$comm" ] && comm_base=$(basename -- "$comm" 2>/dev/null)
     case "$comm_base" in
+      mcode | minimax-code | MiniMaxCode) HARNESS="minimax-code" ;;
       claude | claude-code) HARNESS="claude-code" ;;
       codex) HARNESS="codex" ;;
       opencode) HARNESS="opencode" ;;
@@ -103,6 +117,7 @@ if [ -z "$HARNESS" ] && command -v ps >/dev/null 2>&1; then
     esac
     if [ -z "$HARNESS" ]; then
       case "$args" in
+        *"MiniMax Code.app"* | *"/mcode "*) HARNESS="minimax-code" ;;
         *"/.pi/agent/"* | *"pi-coding-agent"*) HARNESS="pi" ;;
         *"@openai/codex"* | *"codex-darwin"* | *"/codex "*) HARNESS="codex" ;;
         *"opencode-ai"* | *"/opencode "*) HARNESS="opencode" ;;
@@ -240,6 +255,16 @@ case "$HARNESS" in
     QUESTION_TOOL="question"
     TODO_TOOL="todowrite"
     TRANSCRIPTS="~/.local/share/opencode/storage/"
+    ;;
+  minimax-code)
+    SKILLS_PROJECT=".minimax/skills/"
+    SKILLS_USER="~/.minimax/skills/"
+    MODELS_FILE="~/.agents/pstack-models.minimax-code.md"
+    ALWAYS_LOADED="AGENTS.md (project, loaded from the workspace)"
+    SUBAGENT_TOOL="task (agent_name: explore | worker | verifier)"
+    QUESTION_TOOL="ask_user"
+    TODO_TOOL="todowrite"
+    TRANSCRIPTS="~/.mirasim/sessions/minimax/<session-id>/turns.jsonl"
     ;;
   cursor)
     SKILLS_PROJECT=".cursor/skills/"

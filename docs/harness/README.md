@@ -45,6 +45,7 @@ scripts/harness-detect.sh --json      # one JSON object
 | Gemini CLI | [gemini-cli.md](gemini-cli.md) | `.gemini/skills/` | `~/.gemini/skills/` | `~/.gemini/GEMINI.md` |
 | Crush | [crush.md](crush.md) | `.crush/skills/` | `~/.config/crush/skills/` | `~/.config/crush/CRUSH.md` |
 | Cursor | [cursor.md](cursor.md) | `.cursor/skills/` | `~/.cursor/skills/` | `~/.cursor/rules/*.mdc` |
+| MiniMax Code | [minimax-code.md](minimax-code.md) | `.minimax/skills/` | `~/.minimax/skills/` | `<project>/AGENTS.md` |
 | Anything else | [generic.md](generic.md) | `.agents/skills/` | `~/.agents/skills/` | whatever your harness loads |
 
 `claude-code.md` is Cursor's own file, shipped upstream. The rest are this
